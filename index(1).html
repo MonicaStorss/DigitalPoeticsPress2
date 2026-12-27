@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Digital Poetics Press — Page reader</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.35 Inter,Arial,sans-serif;color:#111}
+main{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(94vw,430px);background:white;padding:16px;max-height:85dvh;overflow:auto;box-shadow:0 2px 20px #0003}
+h1{font-size:18px;letter-spacing:-.6px;margin:0}
+h1:before{content:"";display:inline-block;width:14px;height:14px;background:black;margin-right:8px}
+p{margin:10px 0 0}
+a,button{display:block;width:100%;text-align:left;font:inherit;font-weight:bold;padding:13px;margin-top:9px;background:black;color:white;text-decoration:none;border:1px solid black;cursor:pointer}
+button{color:black;background:white}
+a:after{content:" ↗"}
+:focus-visible{outline:3px solid #3563ff;outline-offset:2px}
+small{display:block;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+<script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+</head>
+<body>
+<main>
+<h1>Digital Poetics Press</h1>
+<p role="status" id="status">Allow camera access to scan a printed page.</p>
+<nav aria-label="Page links">
+<section hidden>
+<a href="https://www.digitalpoeticspress.com">Visit Digital Poetics Press</a>
+<a href="https://libguides.mit.edu/c.php?g=991573&amp;p=10064824">Explore the MIT Archives</a>
+</section>
+<section hidden>
+<a href="https://www.media.mit.edu/people/picard/overview/">Rosalind Picard</a>
+<a href="https://www.media.mit.edu/people/rise/overview/">Jocelyn Riseberg Scheirer</a>
+</section>
+<section hidden>
+<a href="https://github.com/PDP-10/its/blob/master/doc/programs.md">Click here to download the emulator and play Life for yourself</a>
+<small>Opens the ITS program guide on GitHub.</small>
+</section>
+</nav>
+<button hidden id="reset">Scan another page</button>
+<details><summary style="padding:12px 0;cursor:pointer">Browse without a camera</summary>
+<button>Page 1 · Press and archives</button>
+<button>Page 2 · MIT Media Lab</button>
+<button>Page 3 · Life</button>
+</details>
+</main>
+<a-scene mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 1; uiScanning: no; uiLoading: no; uiError: no" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" renderer="alpha: true">
+<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+<a-entity mindar-image-target="targetIndex: 0"></a-entity>
+<a-entity mindar-image-target="targetIndex: 1"></a-entity>
+<a-entity mindar-image-target="targetIndex: 2"></a-entity>
+</a-scene>
+<script>
+const scene=document.querySelector('a-scene'), statusLine=document.querySelector('#status'),
+sections=document.querySelectorAll('section'), reset=document.querySelector('#reset'),
+menu=document.querySelector('details');
+let manual=false, promptText=statusLine.textContent;
+document.querySelectorAll('a').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer'});
+function showPage(index){
+ sections.forEach((s,i)=>s.hidden=i!==index);
+ reset.hidden=index<0;
+ statusLine.textContent=index<0?promptText:'Page '+(index+1)+' · Links open in a new tab';
+}
+function updatePrompt(message){
+ promptText=message;
+ if(reset.hidden) statusLine.textContent=message;
+}
+const ready='Point your camera at a printed page.';
+const unavailable='Camera unavailable. Browse the pages below or allow camera access and reload.';
+scene.addEventListener('arReady',()=>updatePrompt(ready));
+scene.addEventListener('arError',()=>updatePrompt(unavailable));
+if(!window.AFRAME || !AFRAME.components['mindar-image'] || !navigator.mediaDevices) updatePrompt(unavailable);
+document.querySelectorAll('[mindar-image-target]').forEach((target,i)=>{
+ target.addEventListener('targetFound',()=>{
+  if(!manual && !menu.open){updatePrompt(ready);showPage(i)}
+ });
+});
+menu.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{
+ manual=true;menu.open=false;showPage(i);
+});
+reset.onclick=()=>{manual=false;menu.open=false;showPage(-1)};
+</script>
+</body>
+</html>
